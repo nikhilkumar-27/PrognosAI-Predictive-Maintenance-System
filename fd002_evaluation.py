@@ -1,0 +1,102 @@
+import os
+import math
+import numpy as np
+import matplotlib.pyplot as plt
+
+from sklearn.metrics import mean_squared_error, mean_absolute_error
+from tensorflow.keras.models import load_model
+
+BASE = "C:/Users/vadit/OneDrive/23R21A05CB/Desktop/dataprocessing"
+OUT  = os.path.join(BASE, "preprocessed_fd002_output")
+
+X_TRAIN_PATH = os.path.join(OUT, "X_train.npy")
+Y_TRAIN_PATH = os.path.join(OUT, "y_train.npy")
+X_TEST_PATH  = os.path.join(OUT, "X_test.npy")
+Y_TEST_PATH  = os.path.join(OUT, "y_test.npy")
+X_VAL_PATH   = os.path.join(OUT, "X_val.npy")
+Y_VAL_PATH   = os.path.join(OUT, "y_val.npy")
+
+MODEL_BEST   = os.path.join(OUT, "model_best.h5")
+MODEL_FINAL  = os.path.join(OUT, "model_final.h5")
+
+METRICS_EVAL_TXT = os.path.join(OUT, "metrics_m4_evaluation.txt")
+VAL_SCATTER_PNG  = os.path.join(OUT, "m4_val_pred_vs_actual.png")
+TEST_SCATTER_PNG = os.path.join(OUT, "m4_test_pred_vs_actual.png")
+VAL_ERROR_HIST   = os.path.join(OUT, "m4_val_error_hist.png")
+TEST_ERROR_HIST  = os.path.join(OUT, "m4_test_error_hist.png")
+
+RANDOM_SEED = 42
+np.random.seed(RANDOM_SEED)
+
+X_train = np.load(X_TRAIN_PATH)
+y_train = np.load(Y_TRAIN_PATH)
+X_test  = np.load(X_TEST_PATH)
+y_test  = np.load(Y_TEST_PATH)
+X_val   = np.load(X_VAL_PATH)
+y_val   = np.load(Y_VAL_PATH)
+
+model = load_model(MODEL_BEST)
+y_val_pred  = model.predict(X_val).reshape(-1)
+y_test_pred = model.predict(X_test).reshape(-1)
+val_rmse  = math.sqrt(mean_squared_error(y_val,  y_val_pred))
+val_mae   = mean_absolute_error(y_val,  y_val_pred)
+test_rmse = math.sqrt(mean_squared_error(y_test, y_test_pred))
+test_mae  = mean_absolute_error(y_test, y_test_pred)
+with open(METRICS_EVAL_TXT, "w") as f:
+    f.write("Milestone 4 – Detailed Evaluation\n")
+    f.write(f"Validation RMSE: {val_rmse:.6f}\n")
+    f.write(f"Validation MAE : {val_mae:.6f}\n")
+    f.write(f"Test RMSE      : {test_rmse:.6f}\n")
+    f.write(f"Test MAE       : {test_mae:.6f}\n")
+# Plots: Pred vs Actual (Validation)
+n_points_val = min(1000, len(y_val))
+idx_val = np.random.default_rng(seed=RANDOM_SEED).choice(len(y_val), size=n_points_val, replace=False)
+plt.figure(figsize=(7, 6))
+plt.scatter(y_val[idx_val], y_val_pred[idx_val], s=8, alpha=0.5)
+min_val_v = min(y_val.min(), y_val_pred.min())
+max_val_v = max(y_val.max(), y_val_pred.max())
+plt.plot([min_val_v, max_val_v], [min_val_v, max_val_v], "r--")
+plt.xlabel("Actual RUL (Validation)")
+plt.ylabel("Predicted RUL (Validation)")
+plt.title("Milestone 4 – Validation: Predicted vs Actual RUL")
+plt.grid(True)
+plt.tight_layout()
+plt.savefig(VAL_SCATTER_PNG, dpi=150)
+plt.close()
+# Plots: Pred vs Actual (Test)
+n_points_test = min(1000, len(y_test))
+idx_test = np.random.default_rng(seed=RANDOM_SEED).choice(len(y_test), size=n_points_test, replace=False)
+plt.figure(figsize=(7, 6))
+plt.scatter(y_test[idx_test], y_test_pred[idx_test], s=8, alpha=0.5)
+min_val_t = min(y_test.min(), y_test_pred.min())
+max_val_t = max(y_test.max(), y_test_pred.max())
+plt.plot([min_val_t, max_val_t], [min_val_t, max_val_t], "r--")
+plt.xlabel("Actual RUL (Test)")
+plt.ylabel("Predicted RUL (Test)")
+plt.title("Milestone 4 – Test: Predicted vs Actual RUL")
+plt.grid(True)
+plt.tight_layout()
+plt.savefig(TEST_SCATTER_PNG, dpi=150)
+plt.close()
+# Plots: Error Distribution (Validation)
+val_errors = y_val_pred - y_val
+plt.figure(figsize=(8, 5))
+plt.hist(val_errors, bins=50, alpha=0.8)
+plt.xlabel("Prediction Error (Pred - Actual)")
+plt.ylabel("Frequency")
+plt.title("Milestone 4 – Validation Error Distribution")
+plt.grid(True)
+plt.tight_layout()
+plt.savefig(VAL_ERROR_HIST, dpi=150)
+plt.close()
+# Plots: Error Distribution (Test)
+test_errors = y_test_pred - y_test
+plt.figure(figsize=(8, 5))
+plt.hist(test_errors, bins=50, alpha=0.8)
+plt.xlabel("Prediction Error (Pred - Actual)")
+plt.ylabel("Frequency")
+plt.title("Milestone 4 – Test Error Distribution")
+plt.grid(True)
+plt.tight_layout()
+plt.savefig(TEST_ERROR_HIST, dpi=150)
+plt.close()
